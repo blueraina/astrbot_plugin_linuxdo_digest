@@ -1,0 +1,10 @@
+name: astrbot_plugin_linuxdo_digest
+display_name: Linux.do 摘要推送
+description: 基于 Linux.do 公开 JSON 接口的兴趣订阅、AI 摘要与 QQ 主动推送插件
+version: 0.1.0
+author: blueraina
+repo: https://github.com/blueraina/astrbot_plugin_linuxdo_digest
+support_platforms:
+  - aiocqhttp
+  - satori
+astrbot_version: ">=4.16,<5"

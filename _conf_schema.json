@@ -1,0 +1,441 @@
+{
+  "base_url": {
+    "type": "string",
+    "description": "Linux.do 站点地址",
+    "default": "https://linux.do",
+    "hint": "默认即可。插件基于公开的 Discourse JSON 接口抓取内容。"
+  },
+  "content_source_mode": {
+    "type": "string",
+    "description": "内容抓取模式",
+    "default": "auto",
+    "options": [
+      "auto",
+      "rss_only",
+      "json_only"
+    ],
+    "labels": [
+      "自动（优先 JSON，失败回退 RSS）",
+      "仅 RSS",
+      "仅 JSON"
+    ],
+    "hint": "如果 Linux.do 的 JSON 接口持续 403，建议切到“仅 RSS”。"
+  },
+  "request_backend": {
+    "type": "string",
+    "description": "HTTP 请求后端",
+    "default": "auto",
+    "options": [
+      "auto",
+      "httpx",
+      "curl_cffi"
+    ],
+    "labels": [
+      "自动（有 curl_cffi 时优先用于 JSON）",
+      "HTTPX",
+      "curl_cffi 浏览器指纹"
+    ],
+    "hint": "已安装 curl_cffi 时建议保持 auto；插件会用 curl_cffi 模拟浏览器请求 JSON，失败后仍可回退 RSS。"
+  },
+  "reddit_oauth_client_id": {
+    "type": "string",
+    "description": "Reddit OAuth Client ID",
+    "default": "",
+    "hint": "可选。若 Reddit 匿名 JSON 持续 403，建议创建 Reddit app 后填写 client id，插件会优先走 oauth.reddit.com。"
+  },
+  "reddit_oauth_client_secret": {
+    "type": "string",
+    "description": "Reddit OAuth Client Secret",
+    "default": "",
+    "hint": "可选。创建 Reddit script/web app 后填写 secret。若创建的是 installed app，可留空并填写 device id。"
+  },
+  "reddit_oauth_device_id": {
+    "type": "string",
+    "description": "Reddit OAuth Device ID",
+    "default": "DO_NOT_TRACK_THIS_DEVICE",
+    "hint": "仅在 Reddit OAuth Secret 为空时使用。一般保持默认即可。"
+  },
+  "summary_provider_id": {
+    "type": "string",
+    "description": "默认摘要模型",
+    "default": "",
+    "hint": "可留空。需要固定主模型时，手动填写 AstrBot 的 provider id；留空时优先使用画像绑定会话当前正在使用的聊天模型。"
+  },
+  "summary_fallback_provider_id": {
+    "type": "string",
+    "description": "备用摘要模型",
+    "default": "",
+    "hint": "可留空。主摘要模型超时、不可用或返回格式异常时，会自动尝试这个 provider id；仍失败则回退到规则摘要。"
+  },
+  "timezone": {
+    "type": "string",
+    "description": "Cron 时区",
+    "default": "Asia/Shanghai",
+    "hint": "用于解释画像中的 Cron 表达式。"
+  },
+  "latest_pages": {
+    "type": "int",
+    "description": "最新话题抓取页数",
+    "default": 2,
+    "hint": "1 代表抓取 latest.json；2 会额外抓取 latest.json?page=1。"
+  },
+  "history_size": {
+    "type": "int",
+    "description": "去重历史长度",
+    "default": 300,
+    "hint": "每个画像最多保留多少条已推送话题记录。"
+  },
+  "request_timeout_seconds": {
+    "type": "int",
+    "description": "请求超时秒数",
+    "default": 30,
+    "hint": "如果 AstrBot 所在机器访问 linux.do 较慢，可调到 40 或 60。"
+  },
+  "request_retries": {
+    "type": "int",
+    "description": "请求重试次数",
+    "default": 2,
+    "hint": "仅对连接超时、网络抖动等请求异常生效。"
+  },
+  "summary_timeout_seconds": {
+    "type": "int",
+    "description": "AI 摘要超时秒数",
+    "default": 20,
+    "hint": "如果摘要模型偶尔卡住，超过该时间会自动回退到规则摘要，避免整条任务一直挂起。"
+  },
+  "job_reconcile_seconds": {
+    "type": "int",
+    "description": "定时任务配置同步秒数",
+    "default": 60,
+    "hint": "插件会定期检查 WebUI 配置是否变更；有变化时自动重建 Cron 任务。"
+  },
+  "enable_message_emoji": {
+    "type": "bool",
+    "description": "推送消息启用 Emoji",
+    "default": true,
+    "hint": "开启后会在摘要、兴趣度、标签、链接等位置加入少量 emoji，便于快速扫读。"
+  },
+  "proxy_url": {
+    "type": "string",
+    "description": "访问代理 URL",
+    "default": "",
+    "hint": "可选。若机器不能直连 linux.do，可填写如 http://127.0.0.1:7890 或 socks5://127.0.0.1:7890。HTTPX 也会默认读取 HTTPS_PROXY 等环境变量。"
+  },
+  "cookie": {
+    "type": "text",
+    "description": "请求 Cookie",
+    "default": "",
+    "hint": "可选。可直接粘贴浏览器里 linux.do 的完整 Cookie 字符串。插件会作为 HTTP Cookie 请求头发送，用于降低 403 风险或访问需要登录态的内容。"
+  },
+  "user_agent": {
+    "type": "string",
+    "description": "HTTP User-Agent",
+    "default": "Mozilla/5.0 (compatible; AstrBot Linux.do Digest/0.1.0)",
+    "hint": "Linux.do 对过于机器味的请求更敏感，建议保持正常浏览器风格 UA。"
+  },
+  "debug": {
+    "type": "bool",
+    "description": "调试日志",
+    "default": false
+  },
+  "profiles": {
+    "type": "template_list",
+    "description": "兴趣画像",
+    "hint": "先在 WebUI 中配置画像，再到目标 QQ 会话里用 /linuxdo bind <画像名> 绑定推送目标。",
+    "templates": {
+      "profile": {
+        "name": "兴趣画像",
+        "items": {
+          "name": {
+            "type": "string",
+            "description": "画像名",
+            "default": "tech_watch",
+            "hint": "建议不要包含空格，便于在 QQ 指令里引用。"
+          },
+          "enabled": {
+            "type": "bool",
+            "description": "启用",
+            "default": true
+          },
+          "cron": {
+            "type": "string",
+            "description": "Cron 表达式",
+            "default": "0 */4 * * *",
+            "hint": "例如每 4 小时一次。使用标准 5 段 crontab 表达式。"
+          },
+          "source_presets": {
+            "type": "list",
+            "description": "信息源选择",
+            "default": [
+              "linuxdo"
+            ],
+            "options": [
+              "linuxdo",
+              "reddit"
+            ],
+            "labels": [
+              "Linux.do",
+              "Reddit"
+            ],
+            "hint": "选择该画像要处理的信息源。只选 Reddit 时不会抓 Linux.do。旧画像未配置时默认 Linux.do。"
+          },
+          "reddit_subreddits": {
+            "type": "text",
+            "description": "Reddit Subreddits",
+            "default": "LocalLLaMA\nMachineLearning\nOpenAI\nClaudeAI\nAI_Agents\nLangChain",
+            "hint": "仅当信息源包含 Reddit 时生效。每行一个 subreddit，可写 LocalLLaMA 或 r/LocalLLaMA。"
+          },
+          "reddit_listing": {
+            "type": "string",
+            "description": "Reddit 抓取列表",
+            "default": "hot",
+            "options": [
+              "hot",
+              "new",
+              "top",
+              "rising",
+              "controversial"
+            ],
+            "labels": [
+              "热门 hot",
+              "最新 new",
+              "榜单 top",
+              "上升 rising",
+              "争议 controversial"
+            ],
+            "hint": "仅当信息源包含 Reddit 时生效。追求前沿速度可选 new；追求信号质量建议 hot 或 top。"
+          },
+          "reddit_time_filter": {
+            "type": "string",
+            "description": "Reddit Top 时间范围",
+            "default": "day",
+            "options": [
+              "hour",
+              "day",
+              "week",
+              "month",
+              "year",
+              "all"
+            ],
+            "labels": [
+              "1 小时",
+              "1 天",
+              "1 周",
+              "1 月",
+              "1 年",
+              "全部"
+            ],
+            "hint": "仅当 Reddit 抓取列表为 top 或 controversial 时生效。"
+          },
+          "reddit_limit_per_subreddit": {
+            "type": "int",
+            "description": "Reddit 每版块抓取条数",
+            "default": 20,
+            "hint": "仅当信息源包含 Reddit 时生效。建议 10-30，过大容易增加噪音和请求耗时。"
+          },
+          "reddit_min_score": {
+            "type": "int",
+            "description": "Reddit 最低分数",
+            "default": 10,
+            "hint": "仅当信息源包含 Reddit 时生效。Reddit score 低于该值会被过滤。"
+          },
+          "reddit_min_comments": {
+            "type": "int",
+            "description": "Reddit 最低评论数",
+            "default": 3,
+            "hint": "仅当信息源包含 Reddit 时生效。评论数低于该值会被过滤。"
+          },
+          "reddit_include_over_18": {
+            "type": "bool",
+            "description": "包含 Reddit NSFW",
+            "default": false,
+            "hint": "仅当信息源包含 Reddit 时生效。默认排除 NSFW。"
+          },
+          "target_sessions": {
+            "type": "text",
+            "description": "推送目标 Sessions",
+            "default": "",
+            "hint": "通常不手填。可在多个 QQ 会话分别执行 /linuxdo bind <画像名> 自动追加；手动填写时每行一个 session。"
+          },
+          "keyword_presets": {
+            "type": "list",
+            "description": "预置关键词",
+            "default": [],
+            "hint": "常见主题可直接多选，选中的词会自动并入关键词匹配。",
+            "options": [
+              "人工智能",
+              "openai",
+              "chatgpt",
+              "gpt-5",
+              "gpt-4.1",
+              "codex",
+              "antigravity",
+              "claude",
+              "gemini",
+              "cursor",
+              "copilot",
+              "mcp",
+              "api",
+              "sdk",
+              "agent",
+              "工作流",
+              "自动化",
+              "插件",
+              "部署",
+              "docker",
+              "linux",
+              "windows",
+              "onebot",
+              "qq机器人",
+              "反代",
+              "风控",
+              "封号",
+              "plus",
+              "business",
+              "白嫖",
+              "薅羊毛",
+              "教程",
+              "脚本",
+              "oauth",
+              "支付",
+              "订阅",
+              "模型",
+              "推理",
+              "多模态"
+            ]
+          },
+          "keywords": {
+            "type": "text",
+            "description": "自定义关键词",
+            "default": "",
+            "hint": "预置里没有的关键词再补充到这里。支持逗号、中文逗号、分号、换行分隔。"
+          },
+          "exclude_keyword_presets": {
+            "type": "list",
+            "description": "预置排除词",
+            "default": [],
+            "hint": "常见噪音内容可直接多选排除。",
+            "options": [
+              "抽奖",
+              "闲聊",
+              "水贴",
+              "灌水",
+              "签到",
+              "求助",
+              "广告",
+              "福利",
+              "羊毛",
+              "政治",
+              "nsfw"
+            ]
+          },
+          "exclude_keywords": {
+            "type": "text",
+            "description": "自定义排除词",
+            "default": "",
+            "hint": "命中后直接过滤。"
+          },
+          "category_presets": {
+            "type": "list",
+            "description": "分类选择",
+            "default": [],
+            "hint": "Linux.do 常见顶级分类预置。选中的分类就是消息来源范围。",
+            "options": [
+              "develop",
+              "domestic",
+              "resource",
+              "wiki",
+              "job",
+              "reading",
+              "news",
+              "feeds",
+              "welfare",
+              "gossip",
+              "square",
+              "feedback"
+            ],
+            "labels": [
+              "开发调优 (develop)",
+              "国产替代 (domestic)",
+              "资源荟萃 (resource)",
+              "文档共建 (wiki)",
+              "非我莫属 (job)",
+              "读书成诗 (reading)",
+              "前沿快讯 (news)",
+              "网络记忆 (feeds)",
+              "福利羊毛 (welfare)",
+              "搞七捻三 (gossip)",
+              "虫洞广场 (square)",
+              "运营反馈 (feedback)"
+            ]
+          },
+          "categories": {
+            "type": "text",
+            "description": "自定义分类",
+            "default": "",
+            "hint": "预置里没有的分类名或 slug 再补充到这里，例如 开发调优。"
+          },
+          "min_views": {
+            "type": "int",
+            "description": "最低浏览量",
+            "default": 0,
+            "hint": "为 0 表示不限制。大于 0 时，帖子浏览量达到该值即可通过热度粗筛。"
+          },
+          "min_reply_count": {
+            "type": "int",
+            "description": "最低评论数",
+            "default": 0,
+            "hint": "为 0 表示不限制。大于 0 时，帖子评论数达到该值即可通过热度粗筛。与最低浏览量是“或”关系。"
+          },
+          "max_push_items": {
+            "type": "int",
+            "description": "单次推送条数",
+            "default": 3
+          },
+          "comment_read_count": {
+            "type": "int",
+            "description": "深度阅读评论数",
+            "default": 3,
+            "hint": "会在首帖之外额外阅读前多少条评论。填 0 表示只读首帖。"
+          },
+          "bulk_enabled": {
+            "type": "bool",
+            "description": "启用情报总览自动推送",
+            "default": false,
+            "hint": "开启后会按下面的 Cron 自动汇总最近 N 小时 Linux.do 新帖，并推送到该画像绑定的所有目标。"
+          },
+          "bulk_cron": {
+            "type": "string",
+            "description": "情报总览 Cron",
+            "default": "30 */6 * * *",
+            "hint": "仅情报总览自动推送使用。示例表示每 6 小时的第 30 分钟推送一次。"
+          },
+          "bulk_window_hours": {
+            "type": "int",
+            "description": "情报总览窗口小时数",
+            "default": 6,
+            "hint": "每次读取最近多少小时内按发帖时间计算的新帖。手动 /linuxdo roundup 不填小时数时也使用这里。"
+          },
+          "bulk_max_scan_topics": {
+            "type": "int",
+            "description": "情报总览最大扫描帖子数",
+            "default": 100,
+            "hint": "最多从 Linux.do 最新发帖列表里扫描多少条候选。范围 1-500。"
+          },
+          "bulk_max_items": {
+            "type": "int",
+            "description": "情报总览输出条数",
+            "default": 10,
+            "hint": "最终合并相似主题后，最多输出多少条简要情报。"
+          },
+          "bulk_comment_read_count": {
+            "type": "int",
+            "description": "情报总览评论读取数",
+            "default": 5,
+            "hint": "情报总览逐帖摘要时，每个帖子最多读取多少条评论。填 0 表示只读首帖。"
+          }
+        }
+      }
+    }
+  }
+}
